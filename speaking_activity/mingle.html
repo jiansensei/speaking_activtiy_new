@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Classroom Spotlight & Mingle</title>
+    <style>
+      /* --- MAIN PAGE STYLING --- */
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        padding: 20px;
+        background: linear-gradient(
+            rgba(255, 255, 255, 0.2),
+            rgba(255, 255, 255, 0.2)
+          ),
+          url("assets/background.jpg") no-repeat center center fixed;
+        background-size: cover;
+      }
+
+      .controls {
+        margin-bottom: 30px;
+        display: flex;
+        gap: 15px;
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        z-index: 2000;
+      }
+
+      .controls button {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 6px;
+        background: #3498db;
+        color: white;
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.3s;
+      }
+
+      .controls button:disabled {
+        background: #ccc !important;
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+      .btn-pair {
+        background: #e67e22 !important;
+      }
+
+      #classroom-wrapper {
+        width: 100%;
+        max-width: 1200px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .row-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        margin-bottom: 20px;
+        width: 100%;
+      }
+      .desk-row {
+        display: flex;
+        gap: 12px;
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+      .slot {
+        width: 60px;
+        height: 60px;
+        border: 2px dashed #ccc;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .desk {
+        width: 60px;
+        height: 60px;
+        background: #eee;
+        border: 2px solid #000;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 18px;
+        cursor: grab;
+        transition: 0.2s;
+      }
+
+      .active {
+        background: #4da6ff !important;
+        color: white;
+        transform: scale(1.1);
+      }
+      .selected {
+        background: gold !important;
+        border-color: orange !important;
+        box-shadow: 0 0 20px gold;
+        animation: deskPulse 0.7s infinite alternate;
+      }
+      @keyframes deskPulse {
+        from {
+          transform: scale(1.1);
+        }
+        to {
+          transform: scale(1.2);
+        }
+      }
+
+      .spotlight-mode .desk {
+        opacity: 0.15;
+        filter: grayscale(100%);
+        pointer-events: none;
+      }
+      .spotlight-mode .desk.selected {
+        opacity: 1 !important;
+        filter: none !important;
+        z-index: 1001;
+        position: relative;
+        pointer-events: auto !important;
+      }
+
+      .spotlight-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 500;
+        display: none;
+      }
+      .delete-btn {
+        background-color: #ff4d4d;
+        color: white;
+        border: none;
+        width: 45px;
+        height: 45px;
+        cursor: pointer;
+        border-radius: 6px;
+        font-size: 24px;
+      }
+
+      /* --- MODAL --- */
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: #f8fafc;
+        display: none;
+        flex-direction: column;
+        z-index: 5000;
+      }
+      .modal-header {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 40px;
+        background: white;
+        border-bottom: 1px solid #e2e8f0;
+        box-sizing: border-box;
+      }
+
+      /* RESTORED TIMER DESIGN */
+      .timer-controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .timer-box {
+        font-size: 2rem;
+        font-weight: 700;
+        background: #f1f5f9;
+        padding: 8px 20px;
+        border-radius: 8px;
+        font-family: monospace;
+        min-width: 100px;
+        text-align: center;
+      }
+      .timer-adjust-btn {
+        background: white;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 10px 14px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      #startBtn,
+      #stopBtn {
+        min-width: 110px;
+        height: 48px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 1rem;
+        text-transform: uppercase;
+      }
+
+      .modal-main-container {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      /* --- SIDEBAR & FLOATING BUBBLE --- */
+      .modal-sidebar {
+        width: 340px;
+        background: #f1f5f9;
+        border-right: 2px solid #cbd5e1;
+        padding: 20px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      @keyframes sidePulse {
+        0% {
+          transform: scale(1);
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        50% {
+          transform: scale(1.05);
+          box-shadow: 0 10px 20px rgba(245, 158, 11, 0.4);
+        }
+        100% {
+          transform: scale(1);
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+      }
+
+      #instructionBubble {
+        background: #f59e0b;
+        color: white;
+        padding: 15px;
+        border-radius: 12px;
+        text-align: center;
+        font-weight: 900;
+        font-size: 1.4rem;
+        border: 3px solid white;
+        display: none; /* Hidden until timer starts */
+        animation: sidePulse 2s ease-in-out infinite;
+      }
+
+      .sidebar-section {
+        background: white;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      }
+      .sidebar-title {
+        background: #e2e8f0;
+        padding: 10px 15px;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        color: #475569;
+        font-weight: 700;
+        border-bottom: 1px solid #cbd5e1;
+      }
+      .sidebar-content {
+        padding: 15px;
+        font-size: 1.05rem;
+        color: #334155;
+      }
+      #vocabList {
+        padding-left: 20px;
+        margin: 0;
+      }
+
+      /* --- BODY CONTENT --- */
+      .modal-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 40px;
+        gap: 20px;
+      }
+      .chat-bubble {
+        background: white;
+        padding: 25px 35px;
+        border-radius: 20px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        width: 90%;
+        max-width: 850px;
+        position: relative;
+        border: 1px solid #e2e8f0;
+      }
+      .chat-bubble::before {
+        content: attr(data-label);
+        position: absolute;
+        top: -12px;
+        left: 20px;
+        background: #4f46e5;
+        color: white;
+        font-size: 0.75rem;
+        font-weight: bold;
+        padding: 4px 12px;
+        border-radius: 10px;
+      }
+      .bubble-answer {
+        border-left: 6px solid #f59e0b;
+      }
+      .bubble-answer::before {
+        background: #f59e0b;
+      }
+
+      .mingle-question {
+        font-size: 2.1rem;
+        color: #1e293b;
+        font-weight: 700;
+      }
+      .mingle-answer {
+        font-size: 2.4rem;
+        font-weight: 800;
+        color: #4f46e5;
+      }
+      .mingle-images {
+        display: flex;
+        gap: 25px;
+      }
+      .image-item img {
+        width: 280px;
+        height: 170px;
+        object-fit: cover;
+        border-radius: 15px;
+        border: 4px solid white;
+      }
+      .btn-next {
+        padding: 12px 45px;
+        background: #4f46e5;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 1.1rem;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <label
+        >Slots:
+        <input type="number" id="slotCount" value="8" style="width: 40px"
+      /></label>
+      <label
+        >Fill:
+        <input type="number" id="fillCount" value="8" style="width: 40px"
+      /></label>
+      <button onclick="addRow()">Add Row</button>
+      <button id="btnPickStudent" onclick="startRoulette(1)" disabled>
+        🎲 Pick Student
+      </button>
+      <button id="btnPickPair" class="btn-pair" onclick="startRoulette(2)">
+        👥 Pick a Pair
+      </button>
+    </div>
+
+    <div id="classroom-wrapper"></div>
+    <div class="spotlight-overlay" id="spotlightOverlay"></div>
+
+    <div class="modal" id="mingleModal">
+      <div class="modal-header">
+        <h1>🗣 Activity</h1>
+        <div class="timer-controls">
+          <button class="timer-adjust-btn" onclick="adjustTime(-10)">
+            -10s
+          </button>
+          <div class="timer-box" id="timer">01:00</div>
+          <button class="timer-adjust-btn" onclick="adjustTime(10)">
+            +10s
+          </button>
+          <button
+            id="startBtn"
+            onclick="startTimer()"
+            style="background: #10b981; color: white"
+          >
+            ▶ START
+          </button>
+          <button
+            id="stopBtn"
+            onclick="stopTimer()"
+            style="display: none; background: #ef4444; color: white"
+          >
+            ⏹ STOP
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-main-container">
+        <div class="modal-sidebar">
+          <!-- THE FLOATING BUBBLE IN SIDEBAR -->
+          <div id="instructionBubble">Talk to your partner!</div>
+
+          <div class="sidebar-section">
+            <div class="sidebar-title">Keywords</div>
+            <div class="sidebar-content"><ul id="vocabList"></ul></div>
+          </div>
+          <div class="sidebar-section">
+            <div id="sampleTitle" class="sidebar-title">Sample</div>
+            <div id="sidebarContent" class="sidebar-content"></div>
+          </div>
+        </div>
+
+        <div class="modal-body">
+          <div class="chat-bubble" id="qBubble" data-label="Teacher">
+            <div class="mingle-question" id="qText">Question?</div>
+          </div>
+          <div class="mingle-images">
+            <div class="image-item">
+              <img src="" id="img1" />
+              <h3 id="img1Label"></h3>
+            </div>
+            <div class="image-item">
+              <img src="" id="img2" />
+              <h3 id="img2Label"></h3>
+            </div>
+          </div>
+          <div
+            class="chat-bubble bubble-answer"
+            id="aBubble"
+            data-label="Student"
+          >
+            <div class="mingle-answer" id="aText">Answer</div>
+          </div>
+          <button class="btn-next" onclick="nextQuestion()">
+            Next Question ➔
+          </button>
+          <div style="display: flex; gap: 15px">
+            <button
+              onclick="teacherCheck()"
+              style="
+                padding: 10px 25px;
+                background: #10b981;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: bold;
+              "
+            >
+              ✔️ Teacher Check
+            </button>
+            <button
+              onclick="closeMingle()"
+              style="
+                padding: 10px 25px;
+                background: #94a3b8;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                cursor: pointer;
+              "
+            >
+              ← Back
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const sfxTick = new Audio("assets/tick.mp3");
+      const sfxChosen = new Audio("assets/tada.mp3");
+      const sfxWarning = new Audio("assets/warning.mp3");
+      const sfxEnd = new Audio("assets/end.mp3");
+      const sfxStart = new Audio("assets/start.mp3");
+
+      let nextNumber = 1,
+        rouletteRunning = false,
+        timerInterval,
+        timeLeft = 60,
+        selectedCount = 0,
+        warningPlayed = false;
+
+      const questions = [
+        {
+          topic: "Happiness",
+          subQuestions: [
+            { q: "What makes you happy?", a: "_________ makes me happy." },
+            {
+              q: "What makes him/her happy?",
+              a: "_________ makes him / her happy.",
+            },
+          ],
+          i1: "assets/shopping.jpg",
+          i1L: "Shopping",
+          i2: "assets/games.jpg",
+          i2L: "Playing Games",
+          vocab: ["Is that so?", "I enjoy ~ing", "relaxing"],
+          sideMingle:
+            "<b>A:</b> What makes you happy?<br><b>B:</b> Shopping makes me happy.",
+          sideTeacher: "Check for the <b>'s'</b> in 'makes'.",
+        },
+      ];
+
+      let currentQIndex = 0,
+        currentSubIndex = 0;
+
+      function addRow() {
+        const slots = parseInt(document.getElementById("slotCount").value),
+          fill = parseInt(document.getElementById("fillCount").value);
+        const wrapper = document.getElementById("classroom-wrapper"),
+          container = document.createElement("div");
+        container.className = "row-container";
+        const newRow = document.createElement("div");
+        newRow.className = "desk-row";
+        for (let i = 0; i < slots; i++) {
+          const slot = document.createElement("div");
+          slot.className = "slot";
+          if (i % 2 === 1 && i !== slots - 1) slot.style.marginRight = "30px";
+          if (i < fill) slot.appendChild(createDesk(nextNumber++));
+          slot.addEventListener("dragover", (e) => e.preventDefault());
+          slot.addEventListener("drop", handleDrop);
+          newRow.appendChild(slot);
+        }
+        const del = document.createElement("button");
+        del.innerHTML = "&times;";
+        del.className = "delete-btn";
+        del.onclick = () => container.remove();
+        container.append(newRow, del);
+        wrapper.prepend(container);
+      }
+
+      function createDesk(num) {
+        const d = document.createElement("div");
+        d.className = "desk";
+        d.innerText = num;
+        d.draggable = true;
+        d.addEventListener("dragstart", (e) =>
+          e.target.classList.add("dragging")
+        );
+        d.addEventListener("dragend", (e) =>
+          e.target.classList.remove("dragging")
+        );
+        d.onclick = () => {
+          if (d.classList.contains("selected")) openMingle();
+        };
+        return d;
+      }
+
+      function handleDrop(e) {
+        e.preventDefault();
+        const drag = document.querySelector(".dragging");
+        if (!drag) return;
+        if (e.currentTarget.children.length === 0)
+          e.currentTarget.appendChild(drag);
+        else {
+          const old = e.currentTarget.firstChild;
+          drag.parentElement.appendChild(old);
+          e.currentTarget.appendChild(drag);
+        }
+      }
+
+      async function startRoulette(count) {
+        if (rouletteRunning) return;
+        selectedCount = count;
+        document
+          .querySelectorAll(".desk")
+          .forEach((d) => d.classList.remove("selected", "active"));
+        const desks = Array.from(document.querySelectorAll(".desk"));
+        if (desks.length < count) return;
+        rouletteRunning = true;
+        for (let i = 0; i < 20; i++) {
+          sfxTick.currentTime = 0;
+          sfxTick.play();
+          desks.forEach((d) => d.classList.remove("active"));
+          let temp = desks.sort(() => 0.5 - Math.random()).slice(0, count);
+          temp.forEach((d) => d.classList.add("active"));
+          await new Promise((r) => setTimeout(r, 40 + i * 5));
+        }
+        sfxTick.pause();
+        let final = desks.sort(() => 0.5 - Math.random()).slice(0, count);
+        sfxChosen.play();
+        final.forEach((d) => d.classList.add("selected"));
+        document.body.classList.add("spotlight-mode");
+        document.getElementById("spotlightOverlay").style.display = "block";
+        rouletteRunning = false;
+      }
+
+      function renderMingleContent() {
+        const data = questions[currentQIndex],
+          subData = data.subQuestions[currentSubIndex];
+        document.getElementById("qText").innerText = subData.q;
+        document.getElementById("aText").innerText = subData.a;
+        document.getElementById("img1").src = data.i1;
+        document.getElementById("img2").src = data.i2;
+        document.getElementById("img1Label").innerText = data.i1L;
+        document.getElementById("img2Label").innerText = data.i2L;
+        const vList = document.getElementById("vocabList");
+        vList.innerHTML = "";
+        data.vocab.forEach((w) => {
+          vList.innerHTML += `<li>${w}</li>`;
+        });
+      }
+
+      function openMingle() {
+        renderMingleContent();
+        const data = questions[currentQIndex],
+          selectedDesks = Array.from(
+            document.querySelectorAll(".desk.selected")
+          ).map((d) => d.innerText);
+        const qB = document.getElementById("qBubble"),
+          aB = document.getElementById("aBubble");
+        if (selectedCount === 2) {
+          qB.setAttribute("data-label", `Student ${selectedDesks[0]}`);
+          aB.setAttribute("data-label", `Student ${selectedDesks[1]}`);
+          document.getElementById("sampleTitle").innerText =
+            "Sample Conversation";
+          document.getElementById("sidebarContent").innerHTML = data.sideMingle;
+        } else {
+          qB.setAttribute("data-label", "Teacher");
+          aB.setAttribute("data-label", "Student");
+          document.getElementById("sampleTitle").innerText = "Teacher's Guide";
+          document.getElementById("sidebarContent").innerHTML =
+            data.sideTeacher;
+        }
+        document.getElementById("mingleModal").style.display = "flex";
+      }
+
+      function closeMingle() {
+        stopTimer();
+        document.getElementById("mingleModal").style.display = "none";
+        document.body.classList.remove("spotlight-mode");
+        document.getElementById("spotlightOverlay").style.display = "none";
+        document
+          .querySelectorAll(".desk")
+          .forEach((d) => d.classList.remove("selected"));
+      }
+
+      function teacherCheck() {
+        currentSubIndex =
+          (currentSubIndex + 1) % questions[currentQIndex].subQuestions.length;
+        renderMingleContent();
+        closeMingle();
+        document.getElementById("btnPickPair").disabled = true;
+        document.getElementById("btnPickStudent").disabled = false;
+      }
+
+      function nextQuestion() {
+        currentQIndex = (currentQIndex + 1) % questions.length;
+        currentSubIndex = 0;
+        renderMingleContent();
+        closeMingle();
+        resetTimerUI();
+        document.getElementById("btnPickPair").disabled = false;
+        document.getElementById("btnPickStudent").disabled = true;
+      }
+
+      function resetTimerUI() {
+        timeLeft = 60;
+        warningPlayed = false;
+        updateTimerDisplay();
+      }
+      function updateTimerDisplay() {
+        let m = Math.floor(timeLeft / 60),
+          s = timeLeft % 60;
+        document.getElementById("timer").innerText = `${m
+          .toString()
+          .padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+      }
+      function adjustTime(seconds) {
+        timeLeft = Math.max(0, timeLeft + seconds);
+        if (timeLeft > 10) warningPlayed = false;
+        updateTimerDisplay();
+      }
+
+      function startTimer() {
+        stopTimer();
+        sfxStart.play();
+        const bubble = document.getElementById("instructionBubble");
+        bubble.innerText =
+          selectedCount === 2 ? "Talk to your partner!" : "Teacher Check!";
+        bubble.style.display = "block";
+        document.getElementById("startBtn").style.display = "none";
+        document.getElementById("stopBtn").style.display = "inline-block";
+        timerInterval = setInterval(() => {
+          if (timeLeft <= 10 && timeLeft > 0 && !warningPlayed) {
+            sfxWarning.play();
+            warningPlayed = true;
+          }
+          if (timeLeft <= 0) {
+            stopTimer();
+            sfxEnd.play();
+            document.getElementById("timer").innerText = "DONE!";
+          } else {
+            timeLeft--;
+            updateTimerDisplay();
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        clearInterval(timerInterval);
+        sfxWarning.pause();
+        sfxWarning.currentTime = 0;
+        document.getElementById("instructionBubble").style.display = "none";
+        document.getElementById("startBtn").style.display = "inline-block";
+        document.getElementById("stopBtn").style.display = "none";
+      }
+    </script>
+  </body>
+</html>
